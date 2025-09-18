@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://public-frontend-cos.metadl.com/mgx/img/favicon.png" type="image/png">
+    <title>Patient Lookup - MedPredict</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>🏥 MedPredict</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="doctor-dashboard.html" class="nav-link">Dashboard</a>
+            <a href="user-lookup.html" class="nav-link active">Patient Lookup</a>
+            <a href="predictor.html" class="nav-link">Symptom Checker</a>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </nav>
+
+    <div class="lookup-container">
+        <div class="lookup-header">
+            <h1>👥 Patient Lookup</h1>
+            <p>Search and analyze patient records by unique ID</p>
+        </div>
+
+        <div class="search-section">
+            <form id="searchForm" class="search-form">
+                <div class="search-input-group">
+                    <input type="text" id="patientUID" placeholder="Enter Patient UID (e.g., USR001234)" required>
+                    <button type="submit" class="search-btn">
+                        <span>🔍 Search</span>
+                        <div class="loading-spinner" style="display: none;"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="patientResults" class="patient-results" style="display: none;">
+            <div class="patient-profile">
+                <div class="profile-header">
+                    <h2 id="patientName">Patient Name</h2>
+                    <span id="patientUID-display" class="patient-uid">UID: </span>
+                </div>
+                
+                <div class="profile-details">
+                    <div class="detail-item">
+                        <strong>Age:</strong> <span id="patientAge">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Gender:</strong> <span id="patientGender">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Email:</strong> <span id="patientEmail">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Phone:</strong> <span id="patientPhone">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Last Visit:</strong> <span id="lastVisit">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="patient-tabs">
+                <button class="tab-btn active" onclick="switchPatientTab('history')">Medical History</button>
+                <button class="tab-btn" onclick="switchPatientTab('predictions')">Symptom Predictions</button>
+                <button class="tab-btn" onclick="switchPatientTab('records')">Medical Records</button>
+                <button class="tab-btn" onclick="switchPatientTab('appointments')">Appointments</button>
+            </div>
+
+            <div id="historyTab" class="tab-content active">
+                <h3>📋 Medical History</h3>
+                <div id="medicalHistory" class="history-list">
+                    <!-- Medical history will be populated here -->
+                </div>
+            </div>
+
+            <div id="predictionsTab" class="tab-content">
+                <h3>🔍 Symptom Predictions</h3>
+                <div id="symptomPredictions" class="predictions-list">
+                    <!-- Symptom predictions will be populated here -->
+                </div>
+            </div>
+
+            <div id="recordsTab" class="tab-content">
+                <h3>📄 Medical Records</h3>
+                <div id="medicalRecords" class="records-list">
+                    <!-- Medical records will be populated here -->
+                </div>
+            </div>
+
+            <div id="appointmentsTab" class="tab-content">
+                <h3>📅 Appointments</h3>
+                <div id="patientAppointments" class="appointments-list">
+                    <!-- Appointments will be populated here -->
+                </div>
+            </div>
+
+            <div class="patient-actions">
+                <button onclick="addNote()" class="btn-primary">Add Clinical Note</button>
+                <button onclick="scheduleAppointment()" class="btn-secondary">Schedule Appointment</button>
+                <button onclick="exportPatientData()" class="btn-secondary">Export Data</button>
+            </div>
+        </div>
+
+        <div id="noResults" class="no-results" style="display: none;">
+            <div class="no-results-icon">❌</div>
+            <h3>Patient Not Found</h3>
+            <p>No patient found with the provided UID. Please check the ID and try again.</p>
+        </div>
+    </div>
+
+    <!-- Clinical Note Modal -->
+    <div id="noteModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Clinical Note</h3>
+                <span class="close" onclick="closeNoteModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="noteForm">
+                    <div class="form-group">
+                        <label for="noteTitle">Note Title</label>
+                        <input type="text" id="noteTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="noteContent">Clinical Notes</label>
+                        <textarea id="noteContent" rows="6" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="noteType">Note Type</label>
+                        <select id="noteType" required>
+                            <option value="">Select type</option>
+                            <option value="consultation">Consultation</option>
+                            <option value="diagnosis">Diagnosis</option>
+                            <option value="treatment">Treatment Plan</option>
+                            <option value="follow-up">Follow-up</option>
+                        </select>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn-primary">Save Note</button>
+                        <button type="button" onclick="closeNoteModal()" class="btn-secondary">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/routing.js"></script>
+    <script src="./js/navbar.js"></script>
+    <script src="./js/api.js"></script>
+    <script>
+        // Check doctor authentication
+        checkAuth('doctor');
+        
+        let currentPatientUID = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if UID is provided in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const uid = urlParams.get('uid');
+            if (uid) {
+                document.getElementById('patientUID').value = uid;
+                searchPatient(uid);
+            }
+
+            document.getElementById('searchForm').addEventListener('submit', handleSearch);
+            document.getElementById('noteForm').addEventListener('submit', handleNoteSubmission);
+        });
+
+        async function handleSearch(e) {
+            e.preventDefault();
+            const uid = document.getElementById('patientUID').value.trim();
+            if (uid) {
+                await searchPatient(uid);
+            }
+        }
+
+        async function searchPatient(uid) {
+            const searchBtn = document.querySelector('.search-btn');
+            const spinner = searchBtn.querySelector('.loading-spinner');
+            const btnText = searchBtn.querySelector('span');
+            
+            // Show loading state
+            searchBtn.disabled = true;
+            spinner.style.display = 'inline-block';
+            btnText.textContent = '🔍 Searching...';
+            
+            try {
+                const patientData = await fetchPatientByUID(uid);
+                if (patientData) {
+                    displayPatientData(patientData);
+                    currentPatientUID = uid;
+                } else {
+                    showNoResults();
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                showNoResults();
+            } finally {
+                // Reset button state
+                searchBtn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.textContent = '🔍 Search';
+            }
+        }
+
+        function displayPatientData(patient) {
+            document.getElementById('patientName').textContent = patient.name || 'Unknown Patient';
+            document.getElementById('patientUID-display').textContent = `UID: ${patient.uid}`;
+            document.getElementById('patientAge').textContent = patient.age || '-';
+            document.getElementById('patientGender').textContent = patient.gender || '-';
+            document.getElementById('patientEmail').textContent = patient.email || '-';
+            document.getElementById('patientPhone').textContent = patient.phone || '-';
+            document.getElementById('lastVisit').textContent = patient.lastVisit || 'Never';
+
+            // Load patient data for each tab
+            loadMedicalHistory(patient.uid);
+            loadSymptomPredictions(patient.uid);
+            loadMedicalRecords(patient.uid);
+            loadAppointments(patient.uid);
+
+            document.getElementById('patientResults').style.display = 'block';
+            document.getElementById('noResults').style.display = 'none';
+        }
+
+        function showNoResults() {
+            document.getElementById('patientResults').style.display = 'none';
+            document.getElementById('noResults').style.display = 'block';
+        }
+
+        function switchPatientTab(tabName) {
+            // Remove active class from all tabs and content
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // Add active class to selected tab and content
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        async function loadMedicalHistory(uid) {
+            try {
+                const history = await fetchPatientHistory(uid);
+                const container = document.getElementById('medicalHistory');
+                
+                if (history && history.length > 0) {
+                    container.innerHTML = history.map(item => `
+                        <div class="history-item">
+                            <div class="history-header">
+                                <h4>${item.title}</h4>
+                                <span class="history-date">${item.date}</span>
+                            </div>
+                            <p>${item.description}</p>
+                            <div class="history-meta">
+                                <span>Dr. ${item.doctor}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p class="no-data">No medical history available</p>';
+                }
+            } catch (error) {
+                console.error('Error loading medical history:', error);
+            }
+        }
+
+        async function loadSymptomPredictions(uid) {
+            try {
+                const predictions = await fetchPatientPredictions(uid);
+                const container = document.getElementById('symptomPredictions');
+                
+                if (predictions && predictions.length > 0) {
+                    container.innerHTML = predictions.map(pred => `
+                        <div class="prediction-item">
+                            <div class="prediction-header">
+                                <h4>Symptoms: ${pred.symptoms}</h4>
+                                <span class="prediction-date">${pred.date}</span>
+                            </div>
+                            <div class="prediction-results">
+                                ${pred.results.map(result => `
+                                    <div class="result-item">
+                                        <strong>${result.condition}</strong> - ${result.confidence}% confidence
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p class="no-data">No symptom predictions available</p>';
+                }
+            } catch (error) {
+                console.error('Error loading predictions:', error);
+            }
+        }
+
+        async function loadMedicalRecords(uid) {
+            try {
+                const records = await fetchPatientRecords(uid);
+                const container = document.getElementById('medicalRecords');
+                
+                if (records && records.length > 0) {
+                    container.innerHTML = records.map(record => `
+                        <div class="record-item">
+                            <div class="record-header">
+                                <h4>${record.title}</h4>
+                                <span class="record-date">${record.date}</span>
+                            </div>
+                            <p>${record.description}</p>
+                            <div class="record-actions">
+                                <button onclick="viewRecord('${record.id}')" class="btn-small">View</button>
+                                <button onclick="downloadRecord('${record.id}')" class="btn-small">Download</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p class="no-data">No medical records available</p>';
+                }
+            } catch (error) {
+                console.error('Error loading records:', error);
+            }
+        }
+
+        async function loadAppointments(uid) {
+            try {
+                const appointments = await fetchPatientAppointments(uid);
+                const container = document.getElementById('patientAppointments');
+                
+                if (appointments && appointments.length > 0) {
+                    container.innerHTML = appointments.map(apt => `
+                        <div class="appointment-item">
+                            <div class="appointment-header">
+                                <h4>${apt.title}</h4>
+                                <span class="appointment-date">${apt.date}</span>
+                            </div>
+                            <p>Status: <span class="status ${apt.status}">${apt.status}</span></p>
+                            <p>${apt.notes}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p class="no-data">No appointments scheduled</p>';
+                }
+            } catch (error) {
+                console.error('Error loading appointments:', error);
+            }
+        }
+
+        function addNote() {
+            document.getElementById('noteModal').style.display = 'block';
+        }
+
+        function closeNoteModal() {
+            document.getElementById('noteModal').style.display = 'none';
+            document.getElementById('noteForm').reset();
+        }
+
+        async function handleNoteSubmission(e) {
+            e.preventDefault();
+            
+            const noteData = {
+                patientUID: currentPatientUID,
+                title: document.getElementById('noteTitle').value,
+                content: document.getElementById('noteContent').value,
+                type: document.getElementById('noteType').value,
+                doctorUID: JSON.parse(localStorage.getItem('currentUser')).uid,
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                await addClinicalNote(noteData);
+                alert('Clinical note added successfully!');
+                closeNoteModal();
+                loadMedicalHistory(currentPatientUID); // Refresh history
+            } catch (error) {
+                console.error('Error adding note:', error);
+                alert('Error adding clinical note. Please try again.');
+            }
+        }
+
+        function scheduleAppointment() {
+            alert('Appointment scheduling feature coming soon!');
+        }
+
+        function exportPatientData() {
+            alert('Patient data export feature coming soon!');
+        }
+
+        function viewRecord(recordId) {
+            alert(`Viewing record: ${recordId}`);
+        }
+
+        function downloadRecord(recordId) {
+            alert(`Downloading record: ${recordId}`);
+        }
+    </script>
+</body>
+</html>

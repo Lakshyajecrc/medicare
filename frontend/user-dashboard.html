@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://public-frontend-cos.metadl.com/mgx/img/favicon.png" type="image/png">
+    <title>Patient Dashboard - MedPredict</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>🏥 MedPredict</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="user-dashboard.html" class="nav-link active">Dashboard</a>
+            <a href="predictor.html" class="nav-link">Symptom Checker</a>
+            <a href="history.html" class="nav-link">History</a>
+            <a href="records.html" class="nav-link">Records</a>
+            <a href="book-appointment.html" class="nav-link">Book Appointment</a>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="welcome-section">
+            <h1>Welcome, <span id="userName">Patient</span>!</h1>
+            <p>Manage your health with our advanced medical prediction system</p>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <div class="card-icon">🔍</div>
+                <h3>Symptom Checker</h3>
+                <p>Get AI-powered disease predictions based on your symptoms</p>
+                <a href="predictor.html" class="card-btn">Start Check</a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📋</div>
+                <h3>Medical History</h3>
+                <p>View your past consultations and diagnoses</p>
+                <a href="history.html" class="card-btn">View History</a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📄</div>
+                <h3>Medical Records</h3>
+                <p>Upload and manage your medical documents</p>
+                <a href="records.html" class="card-btn">Manage Records</a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📅</div>
+                <h3>Appointments</h3>
+                <p>Book appointments with healthcare professionals</p>
+                <a href="book-appointment.html" class="card-btn">Book Now</a>
+            </div>
+        </div>
+
+        <div class="recent-activity">
+            <h3>Recent Activity</h3>
+            <div id="recentActivity" class="activity-list">
+                <div class="activity-item">
+                    <div class="activity-icon">🔍</div>
+                    <div class="activity-content">
+                        <p><strong>Symptom Check</strong></p>
+                        <p>Completed symptom analysis for headache and fever</p>
+                        <span class="activity-time">2 hours ago</span>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">📅</div>
+                    <div class="activity-content">
+                        <p><strong>Appointment Booked</strong></p>
+                        <p>Scheduled consultation with Dr. Smith</p>
+                        <span class="activity-time">1 day ago</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/routing.js"></script>
+    <script src="./js/navbar.js"></script>
+    <script src="./js/api.js"></script>
+    <script>
+        // Check authentication on page load
+        checkAuth('user');
+        
+        // Load user data
+        document.addEventListener('DOMContentLoaded', function() {
+            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+            if (user.name) {
+                document.getElementById('userName').textContent = user.name;
+            }
+
+            // --- FIX STARTS HERE ---
+            // Ensure we have a user ID before trying to load activity
+            if (user && user.id) { // Assumes the user object in localStorage has an 'id' property
+                loadRecentActivity(user.id);
+            } else {
+                console.error('Could not find user ID. Unable to load recent activity.');
+            }
+            // --- FIX ENDS HERE ---
+        });
+
+        // --- MODIFIED FUNCTION ---
+        // This function now accepts the userId as an argument
+        async function loadRecentActivity(userId) {
+            try {
+                // Pass the userId to the API call
+                const activities = await fetchUserActivity(userId);
+                displayActivities(activities);
+            } catch (error) {
+                console.error('Error loading activities:', error);
+            }
+        }
+
+        function displayActivities(activities) {
+            const container = document.getElementById('recentActivity');
+            if (activities && activities.length > 0) {
+                container.innerHTML = activities.map(activity => `
+                    <div class="activity-item">
+                        <div class="activity-icon">${activity.icon}</div>
+                        <div class="activity-content">
+                            <p><strong>${activity.title}</strong></p>
+                            <p>${activity.description}</p>
+                            <span class="activity-time">${activity.time}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://public-frontend-cos.metadl.com/mgx/img/favicon.png" type="image/png">
+    <title>Doctor Dashboard - MedPredict</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>🏥 MedPredict</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="doctor-dashboard.html" class="nav-link active">Dashboard</a>
+            <a href="user-lookup.html" class="nav-link">Patient Lookup</a>
+            <a href="predictor.html" class="nav-link">Symptom Checker</a>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="welcome-section">
+            <h1>Welcome, Dr. <span id="doctorName">Doctor</span>!</h1>
+            <p>Professional medical analysis and patient management system</p>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <div class="card-icon">👥</div>
+                <h3>Patient Lookup</h3>
+                <p>Search and analyze patient records by UID</p>
+                <a href="user-lookup.html" class="card-btn">Search Patients</a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">🔍</div>
+                <h3>Symptom Analysis</h3>
+                <p>Use AI-powered diagnostic tools for patient assessment</p>
+                <a href="predictor.html" class="card-btn">Analyze Symptoms</a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📊</div>
+                <h3>Patient Statistics</h3>
+                <p>View analytics and trends from your consultations</p>
+                <button class="card-btn" onclick="showStats()">View Stats</button>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📅</div>
+                <h3>Appointments</h3>
+                <p>Manage your appointment schedule</p>
+                <button class="card-btn" onclick="showAppointments()">View Schedule</button>
+            </div>
+        </div>
+
+        <div class="recent-patients">
+            <h3>Recent Patients</h3>
+            <div id="recentPatients" class="patients-list">
+                <div class="patient-item">
+                    <div class="patient-info">
+                        <h4>John Doe</h4>
+                        <p>UID: USR001234</p>
+                        <p>Last Visit: 2 hours ago</p>
+                    </div>
+                    <div class="patient-actions">
+                        <button class="btn-secondary" onclick="viewPatient('USR001234')">View Details</button>
+                    </div>
+                </div>
+                <div class="patient-item">
+                    <div class="patient-info">
+                        <h4>Jane Smith</h4>
+                        <p>UID: USR005678</p>
+                        <p>Last Visit: 1 day ago</p>
+                    </div>
+                    <div class="patient-actions">
+                        <button class="btn-secondary" onclick="viewPatient('USR005678')">View Details</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-stats">
+            <h3>Today's Overview</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <h4 id="todayPatients">12</h4>
+                    <p>Patients Seen</p>
+                </div>
+                <div class="stat-item">
+                    <h4 id="pendingReviews">5</h4>
+                    <p>Pending Reviews</p>
+                </div>
+                <div class="stat-item">
+                    <h4 id="upcomingAppointments">8</h4>
+                    <p>Upcoming Appointments</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/routing.js"></script>
+    <script src="./js/navbar.js"></script>
+    <script src="./js/api.js"></script>
+    <script>
+        // Check authentication on page load
+        checkAuth('doctor');
+        
+        // Load doctor data
+        document.addEventListener('DOMContentLoaded', function() {
+            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+            if (user.name) {
+                document.getElementById('doctorName').textContent = user.name;
+            }
+
+            // --- FIX STARTS HERE ---
+            // Ensure we have a user ID before trying to load dashboard data
+            if (user && user.id) { // Assumes the user object in localStorage has an 'id' property
+                loadDashboardData(user.id);
+            } else {
+                console.error('Could not find doctor ID. Unable to load dashboard data.');
+            }
+            // --- FIX ENDS HERE ---
+        });
+
+        // --- MODIFIED FUNCTION ---
+        // This function now accepts the doctorId as an argument
+        async function loadDashboardData(doctorId) {
+            try {
+                // Pass the doctorId to the API calls
+                const stats = await fetchDoctorStats(doctorId);
+                updateStats(stats);
+                
+                const patients = await fetchRecentPatients(doctorId);
+                displayRecentPatients(patients);
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        function updateStats(stats) {
+            if (stats) {
+                document.getElementById('todayPatients').textContent = stats.todayPatients || '0';
+                document.getElementById('pendingReviews').textContent = stats.pendingReviews || '0';
+                document.getElementById('upcomingAppointments').textContent = stats.upcomingAppointments || '0';
+            }
+        }
+
+        function displayRecentPatients(patients) {
+            const container = document.getElementById('recentPatients');
+            if (patients && patients.length > 0) {
+                container.innerHTML = patients.map(patient => `
+                    <div class="patient-item">
+                        <div class="patient-info">
+                            <h4>${patient.name}</h4>
+                            <p>UID: ${patient.uid}</p>
+                            <p>Last Visit: ${patient.lastVisit}</p>
+                        </div>
+                        <div class="patient-actions">
+                            <button class="btn-secondary" onclick="viewPatient('${patient.uid}')">View Details</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function viewPatient(uid) {
+            window.location.href = `user-lookup.html?uid=${uid}`;
+        }
+
+        function showStats() {
+            alert('Patient statistics feature coming soon!');
+        }
+
+        function showAppointments() {
+            alert('Appointment management feature coming soon!');
+        }
+    </script>
+</body>
+</html>

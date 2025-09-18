@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://public-frontend-cos.metadl.com/mgx/img/favicon.png" type="image/png">
+    <title>Book Appointment - MedPredict</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>🏥 MedPredict</h2>
+        </div>
+        <div class="nav-menu" id="navMenu">
+            <!-- Navigation will be populated by navbar.js -->
+        </div>
+    </nav>
+
+    <div class="appointment-container">
+        <div class="appointment-header">
+            <h1>📅 Book Appointment</h1>
+            <p>Schedule a consultation with healthcare professionals</p>
+        </div>
+
+        <div class="appointment-steps">
+            <div class="step active" id="step1">
+                <div class="step-number">1</div>
+                <span>Select Doctor</span>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-number">2</div>
+                <span>Choose Date & Time</span>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-number">3</div>
+                <span>Appointment Details</span>
+            </div>
+            <div class="step" id="step4">
+                <div class="step-number">4</div>
+                <span>Confirmation</span>
+            </div>
+        </div>
+
+        <!-- Step 1: Select Doctor -->
+        <div id="doctorSelection" class="step-content active">
+            <h2>Select a Doctor</h2>
+            <div class="doctor-filters">
+                <div class="filter-group">
+                    <label for="specialtyFilter">Specialty:</label>
+                    <select id="specialtyFilter" onchange="filterDoctors()">
+                        <option value="all">All Specialties</option>
+                        <option value="general">General Medicine</option>
+                        <option value="cardiology">Cardiology</option>
+                        <option value="dermatology">Dermatology</option>
+                        <option value="neurology">Neurology</option>
+                        <option value="orthopedics">Orthopedics</option>
+                        <option value="pediatrics">Pediatrics</option>
+                        <option value="psychiatry">Psychiatry</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="locationFilter">Location:</label>
+                    <select id="locationFilter" onchange="filterDoctors()">
+                        <option value="all">All Locations</option>
+                        <option value="downtown">Downtown Clinic</option>
+                        <option value="northside">Northside Medical Center</option>
+                        <option value="westend">West End Hospital</option>
+                        <option value="online">Online Consultation</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="doctorsList" class="doctors-grid">
+                <!-- Doctors will be populated here -->
+            </div>
+
+            <div class="step-actions">
+                <button onclick="nextStep()" class="btn-primary" id="selectDoctorBtn" disabled>Next: Choose Date & Time</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Choose Date & Time -->
+        <div id="dateTimeSelection" class="step-content">
+            <h2>Choose Date & Time</h2>
+            <div class="datetime-container">
+                <div class="calendar-section">
+                    <h3>Select Date</h3>
+                    <div id="calendar" class="calendar">
+                        <!-- Calendar will be generated here -->
+                    </div>
+                </div>
+                
+                <div class="time-section">
+                    <h3>Available Times</h3>
+                    <div id="timeSlots" class="time-slots">
+                        <p class="select-date-first">Please select a date first</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-actions">
+                <button onclick="prevStep()" class="btn-secondary">Back</button>
+                <button onclick="nextStep()" class="btn-primary" id="selectTimeBtn" disabled>Next: Appointment Details</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Appointment Details -->
+        <div id="appointmentDetails" class="step-content">
+            <h2>Appointment Details</h2>
+            <form id="appointmentForm">
+                <div class="form-section">
+                    <h3>Appointment Information</h3>
+                    <div class="selected-info">
+                        <div class="info-item">
+                            <strong>Doctor:</strong> <span id="selectedDoctor">-</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Date:</strong> <span id="selectedDate">-</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Time:</strong> <span id="selectedTime">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Reason for Visit</h3>
+                    <div class="form-group">
+                        <label for="appointmentType">Appointment Type</label>
+                        <select id="appointmentType" required>
+                            <option value="">Select type</option>
+                            <option value="consultation">General Consultation</option>
+                            <option value="follow-up">Follow-up Visit</option>
+                            <option value="check-up">Routine Check-up</option>
+                            <option value="urgent">Urgent Care</option>
+                            <option value="second-opinion">Second Opinion</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="symptoms">Current Symptoms/Concerns</label>
+                        <textarea id="symptoms" rows="4" placeholder="Describe your symptoms or reason for the visit..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Contact Information</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="patientPhone">Phone Number</label>
+                            <input type="tel" id="patientPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="emergencyContact">Emergency Contact</label>
+                            <input type="tel" id="emergencyContact">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Additional Information</h3>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" id="firstVisit"> This is my first visit to this doctor</label>
+                        <label><input type="checkbox" id="insuranceVerified"> Insurance coverage verified</label>
+                        <label><input type="checkbox" id="medicationList"> I will bring my current medication list</label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="specialRequests">Special Requests or Notes</label>
+                        <textarea id="specialRequests" rows="3" placeholder="Any special accommodations or additional notes..."></textarea>
+                    </div>
+                </div>
+            </form>
+
+            <div class="step-actions">
+                <button onclick="prevStep()" class="btn-secondary">Back</button>
+                <button onclick="nextStep()" class="btn-primary">Review & Confirm</button>
+            </div>
+        </div>
+
+        <!-- Step 4: Confirmation -->
+        <div id="confirmation" class="step-content">
+            <h2>Appointment Confirmation</h2>
+            <div class="confirmation-card">
+                <div class="confirmation-header">
+                    <div class="confirmation-icon">✅</div>
+                    <h3>Appointment Booked Successfully!</h3>
+                </div>
+                
+                <div class="appointment-summary">
+                    <h4>Appointment Summary</h4>
+                    <div class="summary-details">
+                        <div class="detail-row">
+                            <strong>Doctor:</strong> <span id="confirmDoctor">-</span>
+                        </div>
+                        <div class="detail-row">
+                            <strong>Date:</strong> <span id="confirmDate">-</span>
+                        </div>
+                        <div class="detail-row">
+                            <strong>Time:</strong> <span id="confirmTime">-</span>
+                        </div>
+                        <div class="detail-row">
+                            <strong>Type:</strong> <span id="confirmType">-</span>
+                        </div>
+                        <div class="detail-row">
+                            <strong>Location:</strong> <span id="confirmLocation">-</span>
+                        </div>
+                        <div class="detail-row">
+                            <strong>Appointment ID:</strong> <span id="appointmentId">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="next-steps">
+                    <h4>What's Next?</h4>
+                    <ul>
+                        <li>You will receive a confirmation email shortly</li>
+                        <li>Please arrive 15 minutes before your appointment</li>
+                        <li>Bring a valid ID and insurance card</li>
+                        <li>Prepare your current medication list</li>
+                    </ul>
+                </div>
+
+                <div class="confirmation-actions">
+                    <button onclick="addToCalendar()" class="btn-primary">Add to Calendar</button>
+                    <button onclick="printConfirmation()" class="btn-secondary">Print Confirmation</button>
+                    <button onclick="bookAnother()" class="btn-secondary">Book Another</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/routing.js"></script>
+    <script src="./js/navbar.js"></script>
+    <script src="./js/api.js"></script>
+    <script>
+        // Check authentication
+        checkAuth('user');
+        
+        let currentStep = 1;
+        let selectedDoctor = null;
+        let selectedDate = null;
+        let selectedTime = null;
+        let allDoctors = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            loadDoctors();
+            generateCalendar();
+        });
+
+        async function loadDoctors() {
+            try {
+                const doctors = await fetchAvailableDoctors();
+                allDoctors = doctors || [
+                    // Mock data for demonstration
+                    {
+                        id: 'DOC001',
+                        name: 'Dr. Sarah Johnson',
+                        specialty: 'general',
+                        location: 'downtown',
+                        rating: 4.8,
+                        experience: '15 years',
+                        image: '👩‍⚕️',
+                        nextAvailable: '2024-01-15'
+                    },
+                    {
+                        id: 'DOC002',
+                        name: 'Dr. Michael Chen',
+                        specialty: 'cardiology',
+                        location: 'northside',
+                        rating: 4.9,
+                        experience: '12 years',
+                        image: '👨‍⚕️',
+                        nextAvailable: '2024-01-16'
+                    },
+                    {
+                        id: 'DOC003',
+                        name: 'Dr. Emily Rodriguez',
+                        specialty: 'dermatology',
+                        location: 'westend',
+                        rating: 4.7,
+                        experience: '10 years',
+                        image: '👩‍⚕️',
+                        nextAvailable: '2024-01-17'
+                    }
+                ];
+                displayDoctors(allDoctors);
+            } catch (error) {
+                console.error('Error loading doctors:', error);
+                displayDoctors(allDoctors); // Use mock data
+            }
+        }
+
+        function displayDoctors(doctors) {
+            const container = document.getElementById('doctorsList');
+            
+            container.innerHTML = doctors.map(doctor => `
+                <div class="doctor-card" onclick="selectDoctor('${doctor.id}')">
+                    <div class="doctor-image">${doctor.image}</div>
+                    <div class="doctor-info">
+                        <h3>${doctor.name}</h3>
+                        <p class="specialty">${doctor.specialty.charAt(0).toUpperCase() + doctor.specialty.slice(1)}</p>
+                        <p class="experience">${doctor.experience} experience</p>
+                        <p class="location">📍 ${doctor.location}</p>
+                        <div class="rating">
+                            ⭐ ${doctor.rating} (${Math.floor(Math.random() * 100) + 50} reviews)
+                        </div>
+                        <p class="availability">Next available: ${doctor.nextAvailable}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterDoctors() {
+            const specialtyFilter = document.getElementById('specialtyFilter').value;
+            const locationFilter = document.getElementById('locationFilter').value;
+            
+            let filtered = allDoctors.filter(doctor => {
+                if (specialtyFilter !== 'all' && doctor.specialty !== specialtyFilter) {
+                    return false;
+                }
+                if (locationFilter !== 'all' && doctor.location !== locationFilter) {
+                    return false;
+                }
+                return true;
+            });
+            
+            displayDoctors(filtered);
+        }
+
+        function selectDoctor(doctorId) {
+            // Remove previous selection
+            document.querySelectorAll('.doctor-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Add selection to clicked card
+            event.currentTarget.classList.add('selected');
+            
+            selectedDoctor = allDoctors.find(doc => doc.id === doctorId);
+            document.getElementById('selectDoctorBtn').disabled = false;
+        }
+
+        function generateCalendar() {
+            const calendar = document.getElementById('calendar');
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            
+            // Generate next 30 days
+            const days = [];
+            for (let i = 0; i < 30; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i);
+                
+                // Skip weekends for this demo
+                if (date.getDay() !== 0 && date.getDay() !== 6) {
+                    days.push(date);
+                }
+            }
+            
+            calendar.innerHTML = days.map(date => `
+                <div class="calendar-day" onclick="selectDate('${date.toISOString().split('T')[0]}')">
+                    <div class="day-number">${date.getDate()}</div>
+                    <div class="day-name">${date.toLocaleDateString('en-US', { weekday: 'short' })}</div>
+                    <div class="month-name">${date.toLocaleDateString('en-US', { month: 'short' })}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectDate(dateString) {
+            // Remove previous selection
+            document.querySelectorAll('.calendar-day').forEach(day => {
+                day.classList.remove('selected');
+            });
+            
+            // Add selection to clicked day
+            event.currentTarget.classList.add('selected');
+            
+            selectedDate = dateString;
+            loadTimeSlots(dateString);
+        }
+
+        function loadTimeSlots(date) {
+            const timeSlots = document.getElementById('timeSlots');
+            
+            // Mock available time slots
+            const slots = [
+                '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM',
+                '11:00 AM', '11:30 AM', '02:00 PM', '02:30 PM',
+                '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM'
+            ];
+            
+            // Randomly make some slots unavailable
+            const availableSlots = slots.filter(() => Math.random() > 0.3);
+            
+            timeSlots.innerHTML = availableSlots.map(time => `
+                <div class="time-slot" onclick="selectTime('${time}')">
+                    ${time}
+                </div>
+            `).join('');
+        }
+
+        function selectTime(time) {
+            // Remove previous selection
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('selected');
+            });
+            
+            // Add selection to clicked slot
+            event.currentTarget.classList.add('selected');
+            
+            selectedTime = time;
+            document.getElementById('selectTimeBtn').disabled = false;
+        }
+
+        function nextStep() {
+            if (currentStep < 4) {
+                // Hide current step
+                document.getElementById(`step${currentStep}`).classList.remove('active');
+                document.querySelectorAll('.step-content')[currentStep - 1].classList.remove('active');
+                
+                currentStep++;
+                
+                // Show next step
+                document.getElementById(`step${currentStep}`).classList.add('active');
+                document.querySelectorAll('.step-content')[currentStep - 1].classList.add('active');
+                
+                // Update step content based on current step
+                if (currentStep === 3) {
+                    updateAppointmentDetails();
+                } else if (currentStep === 4) {
+                    bookAppointment();
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                // Hide current step
+                document.getElementById(`step${currentStep}`).classList.remove('active');
+                document.querySelectorAll('.step-content')[currentStep - 1].classList.remove('active');
+                
+                currentStep--;
+                
+                // Show previous step
+                document.getElementById(`step${currentStep}`).classList.add('active');
+                document.querySelectorAll('.step-content')[currentStep - 1].classList.add('active');
+            }
+        }
+
+        function updateAppointmentDetails() {
+            document.getElementById('selectedDoctor').textContent = selectedDoctor.name;
+            document.getElementById('selectedDate').textContent = new Date(selectedDate).toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('selectedTime').textContent = selectedTime;
+        }
+
+        async function bookAppointment() {
+            try {
+                const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+                const appointmentData = {
+                    userId: user.uid,
+                    doctorId: selectedDoctor.id,
+                    date: selectedDate,
+                    time: selectedTime,
+                    type: document.getElementById('appointmentType').value,
+                    symptoms: document.getElementById('symptoms').value,
+                    phone: document.getElementById('patientPhone').value,
+                    emergencyContact: document.getElementById('emergencyContact').value,
+                    specialRequests: document.getElementById('specialRequests').value,
+                    firstVisit: document.getElementById('firstVisit').checked,
+                    timestamp: new Date().toISOString()
+                };
+
+                const result = await createAppointment(appointmentData);
+                
+                // Update confirmation details
+                document.getElementById('confirmDoctor').textContent = selectedDoctor.name;
+                document.getElementById('confirmDate').textContent = new Date(selectedDate).toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                document.getElementById('confirmTime').textContent = selectedTime;
+                document.getElementById('confirmType').textContent = appointmentData.type;
+                document.getElementById('confirmLocation').textContent = selectedDoctor.location;
+                document.getElementById('appointmentId').textContent = result.appointmentId || 'APT' + Date.now();
+                
+            } catch (error) {
+                console.error('Error booking appointment:', error);
+                alert('Error booking appointment. Please try again.');
+            }
+        }
+
+        function addToCalendar() {
+            const startDate = new Date(`${selectedDate} ${selectedTime}`);
+            const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1 hour later
+            
+            const event = {
+                title: `Medical Appointment with ${selectedDoctor.name}`,
+                start: startDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
+                end: endDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
+                description: `Appointment with ${selectedDoctor.name} at ${selectedDoctor.location}`
+            };
+            
+            const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${event.start}/${event.end}&details=${encodeURIComponent(event.description)}`;
+            window.open(calendarUrl, '_blank');
+        }
+
+        function printConfirmation() {
+            window.print();
+        }
+
+        function bookAnother() {
+            // Reset form and go back to step 1
+            currentStep = 1;
+            selectedDoctor = null;
+            selectedDate = null;
+            selectedTime = null;
+            
+            // Reset UI
+            document.querySelectorAll('.step').forEach(step => step.classList.remove('active'));
+            document.querySelectorAll('.step-content').forEach(content => content.classList.remove('active'));
+            
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('doctorSelection').classList.add('active');
+            
+            // Reset form
+            document.getElementById('appointmentForm').reset();
+            document.getElementById('selectDoctorBtn').disabled = true;
+            document.getElementById('selectTimeBtn').disabled = true;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://public-frontend-cos.metadl.com/mgx/img/favicon.png" type="image/png">
+    <title>Medical History - MedPredict</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>🏥 MedPredict</h2>
+        </div>
+        <div class="nav-menu" id="navMenu">
+            <!-- Navigation will be populated by navbar.js -->
+        </div>
+    </nav>
+
+    <div class="history-container">
+        <div class="history-header">
+            <h1>📋 Medical History</h1>
+            <p>View your complete medical history and symptom analysis records</p>
+        </div>
+
+        <div class="history-filters">
+            <div class="filter-group">
+                <label for="filterType">Filter by Type:</label>
+                <select id="filterType" onchange="filterHistory()">
+                    <option value="all">All Records</option>
+                    <option value="predictions">Symptom Predictions</option>
+                    <option value="consultations">Consultations</option>
+                    <option value="diagnoses">Diagnoses</option>
+                    <option value="treatments">Treatments</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterDate">Date Range:</label>
+                <select id="filterDate" onchange="filterHistory()">
+                    <option value="all">All Time</option>
+                    <option value="week">Last Week</option>
+                    <option value="month">Last Month</option>
+                    <option value="3months">Last 3 Months</option>
+                    <option value="year">Last Year</option>
+                </select>
+            </div>
+            <button onclick="exportHistory()" class="export-btn">📥 Export History</button>
+        </div>
+
+        <div id="historyTimeline" class="history-timeline">
+            <div class="loading-message">Loading your medical history...</div>
+        </div>
+
+        <div id="noHistory" class="no-history" style="display: none;">
+            <div class="no-history-icon">📋</div>
+            <h3>No Medical History</h3>
+            <p>You don't have any medical records yet. Start by using our symptom checker!</p>
+            <a href="predictor.html" class="btn-primary">Check Symptoms</a>
+        </div>
+    </div>
+
+    <!-- History Detail Modal -->
+    <div id="historyModal" class="modal" style="display: none;">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="modalTitle">Medical Record Details</h3>
+                <span class="close" onclick="closeHistoryModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeHistoryModal()" class="btn-secondary">Close</button>
+                <button onclick="printRecord()" class="btn-primary">Print</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/routing.js"></script>
+    <script src="./js/navbar.js"></script>
+    <script src="./js/api.js"></script>
+    <script>
+        // Check authentication
+        checkAuth('user');
+        
+        let allHistory = [];
+        let filteredHistory = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            loadMedicalHistory();
+        });
+
+        async function loadMedicalHistory() {
+            try {
+                const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+                const history = await fetchUserMedicalHistory(user.uid);
+                
+                if (history && history.length > 0) {
+                    allHistory = history;
+                    filteredHistory = [...allHistory];
+                    displayHistory(filteredHistory);
+                } else {
+                    showNoHistory();
+                }
+            } catch (error) {
+                console.error('Error loading medical history:', error);
+                showNoHistory();
+            }
+        }
+
+        function displayHistory(historyData) {
+            const timeline = document.getElementById('historyTimeline');
+            
+            if (historyData.length === 0) {
+                timeline.innerHTML = '<div class="no-results">No records found for the selected filters.</div>';
+                return;
+            }
+
+            // Sort by date (newest first)
+            historyData.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            timeline.innerHTML = historyData.map((item, index) => `
+                <div class="timeline-item ${item.type}" onclick="showHistoryDetail('${item.id}')">
+                    <div class="timeline-marker">
+                        <div class="timeline-icon">${getTypeIcon(item.type)}</div>
+                    </div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <h3>${item.title}</h3>
+                            <span class="timeline-date">${formatDate(item.date)}</span>
+                        </div>
+                        <p class="timeline-summary">${item.summary}</p>
+                        <div class="timeline-meta">
+                            <span class="record-type">${item.type}</span>
+                            ${item.doctor ? `<span class="record-doctor">Dr. ${item.doctor}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('noHistory').style.display = 'none';
+        }
+
+        function showNoHistory() {
+            document.getElementById('historyTimeline').innerHTML = '';
+            document.getElementById('noHistory').style.display = 'block';
+        }
+
+        function getTypeIcon(type) {
+            const icons = {
+                'predictions': '🔍',
+                'consultations': '👨‍⚕️',
+                'diagnoses': '🩺',
+                'treatments': '💊',
+                'lab-results': '🧪',
+                'imaging': '📸',
+                'default': '📋'
+            };
+            return icons[type] || icons.default;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function filterHistory() {
+            const typeFilter = document.getElementById('filterType').value;
+            const dateFilter = document.getElementById('filterDate').value;
+            
+            filteredHistory = allHistory.filter(item => {
+                // Type filter
+                if (typeFilter !== 'all' && item.type !== typeFilter) {
+                    return false;
+                }
+                
+                // Date filter
+                if (dateFilter !== 'all') {
+                    const itemDate = new Date(item.date);
+                    const now = new Date();
+                    const diffTime = now - itemDate;
+                    const diffDays = diffTime / (1000 * 60 * 60 * 24);
+                    
+                    switch (dateFilter) {
+                        case 'week':
+                            if (diffDays > 7) return false;
+                            break;
+                        case 'month':
+                            if (diffDays > 30) return false;
+                            break;
+                        case '3months':
+                            if (diffDays > 90) return false;
+                            break;
+                        case 'year':
+                            if (diffDays > 365) return false;
+                            break;
+                    }
+                }
+                
+                return true;
+            });
+            
+            displayHistory(filteredHistory);
+        }
+
+        async function showHistoryDetail(recordId) {
+            try {
+                const record = allHistory.find(item => item.id === recordId);
+                if (record) {
+                    document.getElementById('modalTitle').textContent = record.title;
+                    document.getElementById('modalContent').innerHTML = `
+                        <div class="record-detail">
+                            <div class="detail-section">
+                                <h4>📅 Date & Time</h4>
+                                <p>${formatDate(record.date)}</p>
+                            </div>
+                            
+                            <div class="detail-section">
+                                <h4>📋 Type</h4>
+                                <p>${record.type.charAt(0).toUpperCase() + record.type.slice(1)}</p>
+                            </div>
+                            
+                            ${record.symptoms ? `
+                                <div class="detail-section">
+                                    <h4>🔍 Symptoms</h4>
+                                    <p>${record.symptoms}</p>
+                                </div>
+                            ` : ''}
+                            
+                            <div class="detail-section">
+                                <h4>📝 Details</h4>
+                                <div class="record-content">${record.content}</div>
+                            </div>
+                            
+                            ${record.doctor ? `
+                                <div class="detail-section">
+                                    <h4>👨‍⚕️ Healthcare Provider</h4>
+                                    <p>Dr. ${record.doctor}</p>
+                                </div>
+                            ` : ''}
+                            
+                            ${record.recommendations ? `
+                                <div class="detail-section">
+                                    <h4>💡 Recommendations</h4>
+                                    <div class="recommendations">${record.recommendations}</div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    
+                    document.getElementById('historyModal').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading record details:', error);
+                alert('Error loading record details. Please try again.');
+            }
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal').style.display = 'none';
+        }
+
+        function printRecord() {
+            const content = document.getElementById('modalContent').innerHTML;
+            const title = document.getElementById('modalTitle').textContent;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>${title}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; margin: 20px; }
+                            .detail-section { margin-bottom: 20px; }
+                            .detail-section h4 { color: #2c5aa0; margin-bottom: 8px; }
+                            .record-content { background: #f8f9fa; padding: 15px; border-radius: 8px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div id="navbar"></div>
+                        <h1>${title}</h1>
+                        ${content}
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        async function exportHistory() {
+            try {
+                const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+                const exportData = {
+                    patient: user.name,
+                    uid: user.uid,
+                    exportDate: new Date().toISOString(),
+                    records: filteredHistory
+                };
+                
+                const dataStr = JSON.stringify(exportData, null, 2);
+                const dataBlob = new Blob([dataStr], {type: 'application/json'});
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(dataBlob);
+                link.download = `medical-history-${user.uid}-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                alert('Medical history exported successfully!');
+            } catch (error) {
+                console.error('Error exporting history:', error);
+                alert('Error exporting medical history. Please try again.');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('historyModal');
+            if (event.target === modal) {
+                closeHistoryModal();
+            }
+        }
+    </script>
+</body>
+</html>
